@@ -1,0 +1,9 @@
+LogFile=C:\Program Files\Zabbix Agent 2\zabbix_agent2.log
+Server={{ zabbix_server}}
+ListenPort=10050
+ServerActive={{ zabbix_server}}
+Hostname={{ ansible_nodename }}
+HostMetadata="dc-agent-wrt windows"
+Include=C:\Program Files\Zabbix Agent 2\zabbix_agent2.d\
+ControlSocket=\\.\pipe\agent.sock
+Include=.\zabbix_agent2.d\plugins.d\*.conf

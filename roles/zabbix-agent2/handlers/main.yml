@@ -1,0 +1,19 @@
+- name: start zabbix-agent2
+  become: true
+  ansible.builtin.systemd_service:
+    state: started
+    name: zabbix-agent2
+    enabled: true~
+
+- name: restart zabbix-agent2
+  become: true
+  ansible.builtin.systemd_service:
+    state: restarted
+    name: zabbix-agent2
+    enabled: true
+
+- name: Start Zabbix Agent2 Windows
+  win_service: 
+    name: "Zabbix Agent 2"
+    state: restarted
+    start_mode: auto  

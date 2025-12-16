@@ -1,0 +1,53 @@
+# - name: Download golang Windows
+#   ansible.windows.win_get_url:
+#     url: "https://go.dev/dl/go1.25.1.windows-amd64.msi"
+#     dest: "C:\\Windows\\Temp\\go1.25.1.windows-amd64.msi"
+
+# - name: Download 7zip Windows
+#   ansible.windows.win_get_url:
+#     url: "https://www.7-zip.org/a/7z2501-x64.msi"
+#     dest: "C:\\Windows\\Temp\\7z2501-x64.msi"
+
+
+# - name: Instalar 7zip Windows
+#   ansible.windows.win_package:
+#     path: "C:\\Windows\\Temp\\7z2501-x64.msi"
+#     state: present
+#     arguments: "/quiet"
+
+# - name: Instalar golang Windows
+#   ansible.windows.win_package:
+#     path: "C:\\Windows\\Temp\\go1.25.1.windows-amd64.msi"
+#     state: present
+#     arguments: "/quiet"
+
+# - name: Download plugin Windows
+#   ansible.windows.win_get_url:
+#     url: "https://cdn.zabbix.com/zabbix-agent2-plugins/sources/mssql/zabbix-agent2-plugin-mssql-7.0.1.tar.gz"
+#     dest: "C:\\Windows\\Temp\\zabbix-agent2-plugin-mssql-7.0.1.tar.gz"
+
+# - name: Unzip plugin
+#   ansible.windows.win_powershell:
+#     script: |
+#       $7zipPath = "$env:ProgramFiles\7-Zip\7z.exe"
+
+#       if (-not (Test-Path -Path $7zipPath -PathType Leaf)) {
+#           throw "7 zip executable '$7zipPath' not found"
+#       }
+
+#       & $7zipPath x -tgzip "C:\Windows\Temp\zabbix-agent2-plugin-mssql-7.0.1.tar.gz" -o"C:\Windows\Temp\zabbix-agent2-plugin-mssql-7.0.1.tar"  -y 
+#       & $7zipPath x -ttar "C:\Windows\Temp\zabbix-agent2-plugin-mssql-7.0.1.tar" -o"C:\Program Files\Zabbix Agent 2" -y 
+
+# - name: Plugin build
+#   ansible.windows.win_powershell:
+#     script: |
+#       cd "C:\Program Files\Zabbix Agent 2\zabbix-agent2-plugin-mssql-7.0.1" 
+#       go build -o zabbix-agent2-plugin-mssql
+
+
+- name: Write Plugin Conf
+  ansible.windows.win_powershell:
+    script: |
+      Set-Content -Path "C:\Program Files\Zabbix Agent 2\zabbix-agent2-plugin-mssql-7.0.1\mssql.conf" -Value 'Plugins.MSSQL.System.Path=C:\Program Files\Zabbix Agent 2\zabbix-agent2-plugin-mssql-7.0.1\zabbix-agent2-plugin-mssql'
+      Add-Content -Path "C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf" -Value 'Include=C:\Program Files\Zabbix Agent 2\zabbix-agent2-plugin-mssql-7.0.1\mssql.conf'
+  notify: Start Zabbix Agent2 Windows

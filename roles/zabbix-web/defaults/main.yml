@@ -1,0 +1,43 @@
+---
+# Versions
+os_version_rocky: 9
+os_version_ubuntu: 24.04
+zabbix_version: 7.0
+
+rocky_packages:
+  - zabbix-web-pgsql 
+  - zabbix-nginx-conf
+  - nginx
+  - php-fpm
+  - php-pgsql
+  - zabbix-agent2
+  - zabbix-agent2-plugin-postgresql
+
+# FQDN e IP/porta
+# zbx_fqdn: "{{ ansible_fqdn | default(inventory_hostname) }}"
+zbx_fqdn: "machine.local"
+zbx_ip: "10.137.106.123"
+zbx_listen_ip: "0.0.0.0"
+
+# TLS
+zbx_tls_selfsigned: true
+zbx_tls_key_path: "/etc/nginx/tls/{{ zbx_fqdn }}.key"
+zbx_tls_crt_path: "/etc/nginx/tls/{{ zbx_fqdn }}.crt"
+
+# Zabbix Frontend
+zbx_frontend_root: "/usr/share/zabbix"
+zbx_php_fpm_pool: "www"
+
+# Base de dados para o frontend PHP
+zbx_db_type: "POSTGRESQL"        # POSTGRESQL | MYSQL
+zbx_db_host: "10.137.106.121"
+zbx_db_port: "{{ '5432' if zbx_db_type == 'POSTGRESQL' else '3306' }}"
+zbx_db_name: "zabbix"
+zbx_db_user: "zabbix"
+zbx_db_pass: "zabbix"
+
+# Zabbix server e agent2
+zbx_server_name: "{{ zbx_fqdn }}"
+zbx_agent_server: "127.0.0.1"
+zbx_agent_server_active: "127.0.0.1"
+zbx_agent_hostname: "{{ zbx_server_name }}"

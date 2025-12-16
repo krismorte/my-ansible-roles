@@ -1,0 +1,19 @@
+all:
+  hosts:
+    ZABBIX-DC-SRV:
+      ansible_host: 10.137.106.123
+      ansible_user: "root"
+      ansible_hostname: "ZABBIX-DC
+    ZABBIX-DC-PX:
+      ansible_host: 10.137.106.120
+      ansible_user: "ec2-user"
+      ansible_hostname: "ZBXPX"
+    VM-TEST:
+      ansible_host: 20.16.80.68
+      ansible_user: "packer"
+      ansible_hostname: "VM-TEST"
+    ZABBIX-DC-DB:
+      ansible_host: 10.137.106.121
+      ansible_user: "ec2-user"
+      ansible_hostname: "ZBXDB"
+     

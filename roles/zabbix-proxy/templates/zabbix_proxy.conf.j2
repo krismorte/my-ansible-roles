@@ -1,0 +1,31 @@
+ProxyMode=0
+Server={{ zbx_server }}
+
+Hostname={{ zbx_hostname }}
+
+LogFile=/var/log/zabbix/zabbix_proxy.log
+
+LogFileSize=0
+EnableRemoteCommands=1
+LogRemoteCommands=1
+
+PidFile=/var/run/zabbix/zabbix_proxy.pid
+
+SocketDir=/var/run/zabbix
+
+DBHost=localhost
+DBName={{ zabbix_db_name }}
+DBUser={{ zabbix_db_user }}
+DBPassword={{ zabbix_db_password }}
+
+HeartbeatFrequency=60
+
+ConfigFrequency=120
+
+SNMPTrapperFile=/var/log/snmptrap/snmptrap.log
+
+Timeout=4
+
+ExternalScripts=/usr/lib/zabbix/externalscripts
+
+LogSlowQueries=3000

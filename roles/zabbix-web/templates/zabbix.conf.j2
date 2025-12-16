@@ -1,0 +1,30 @@
+# HTTP → HTTPS redirect only
+server {
+    listen 80 ;
+    listen [::]:80 default_server;
+    server_name {{ zbx_fqdn }} {{ zbx_ip }} _;
+    return 301 https://$host$request_uri;
+}
+
+# HTTPS vhost
+server {
+    listen 443 ssl ;
+    server_name {{ zbx_fqdn }} {{ zbx_ip }} _;
+
+    ssl_certificate     {{ zbx_tls_crt_path }};
+    ssl_certificate_key {{ zbx_tls_key_path }};
+
+    # Root base so /zabbix/* → /usr/share/zabbix/*
+    root {{ zbx_frontend_root }};
+    index index.php;
+
+   location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include fastcgi.conf;
+        fastcgi_pass unix:/run/php-fpm/www.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+}

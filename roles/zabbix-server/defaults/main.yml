@@ -1,0 +1,21 @@
+ubuntu_packages:
+  - wget
+  - gnupg
+  - apt-transport-https
+  - zabbix-server-pgsql
+
+rocky_packages:
+  - wget
+  - gnupg2
+  - ca-certificates
+  - zabbix-server-pgsql
+
+
+os_version_rocky: 9
+os_version_ubuntu: 24.04
+
+zabbix_version: 7.0
+zabbix_db_host: "10.137.106.121"
+zabbix_db_user: zabbix
+zabbix_db_password: zabbix
+zabbix_db_name: zabbix

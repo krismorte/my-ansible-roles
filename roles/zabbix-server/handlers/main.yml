@@ -1,0 +1,6 @@
+---
+- name: Restart Zabbix
+  service:
+    name: zabbix-server
+    state: restarted
+  become: true

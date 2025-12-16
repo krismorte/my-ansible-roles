@@ -1,0 +1,11 @@
+- name: Find the Python 3 interpreter path
+  # Use `which` command with `raw` to find the Python 3 path
+  # `raw` is a low-level module that does not require Python on the remote host
+  ansible.builtin.raw: which python3 || which python
+  register: python_path_result
+  changed_when: false
+  failed_when: python_path_result.rc != 0
+  
+- name: Set ansible_python_interpreter variable for the host
+  ansible.builtin.set_fact:
+    ansible_python_interpreter: "{{ python_path_result.stdout | trim }}"

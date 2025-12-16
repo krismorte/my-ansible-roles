@@ -1,0 +1,186 @@
+---
+
+- name: Adicionar repositório Zabbix em RHEL/CentOS
+  yum:     
+    name: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/rocky/{{ os_version_rocky }}/x86_64/zabbix-release-latest-{{ zabbix_version }}.el{{ os_version_rocky }}.noarch.rpm"
+    state: present
+    update_cache: yes
+    disable_gpg_check: true
+  become: true
+
+
+- name: Instalar dependências no rocky
+  yum:
+    name: "{{ rocky_packages }}"
+    state: present
+    update_cache: yes
+  become: true
+
+- name: Configure PHP-FPM pool
+  template:
+    src: php-fpm-www.conf.j2
+    dest: /etc/php-fpm.d/www.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart php-fpm
+  become: true
+
+- name: Create TLS dir
+  file:
+    path: /etc/nginx/tls
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+
+
+- name: Generate self-signed TLS (if enabled)
+  when: zbx_tls_selfsigned | bool
+  args:
+    creates: "{{ zbx_tls_crt_path }}"
+  shell: |
+    set -e
+    CN="{{ zbx_fqdn }}"
+    openssl req -x509 -nodes -days 3650 -newkey rsa:2048       -keyout "{{ zbx_tls_key_path }}"       -out "{{ zbx_tls_crt_path }}"       -subj "/C={{ zbx_tls_country|default('PT') }}/ST={{ zbx_tls_state|default('Lisboa') }}/L={{ zbx_tls_locality|default('Lisboa') }}/O={{ zbx_tls_org|default('Org') }}/OU={{ zbx_tls_ou|default('IT') }}/CN=${CN}/emailAddress={{ zbx_tls_email|default('admin@example.com') }}"
+    chmod 600 "{{ zbx_tls_key_path }}"
+  become: true
+  
+
+- name: Install nginx.conf
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart nginx
+  become: true
+
+- name: Install Zabbix vhost (HTTPS + redirect)
+  template:
+    src: zabbix.conf.j2
+    dest: /etc/nginx/conf.d/zabbix.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart nginx
+  become: true
+
+- name: Ensure log dir for php-fpm
+  file:
+    path: /var/log/php-fpm
+    state: directory
+    owner: nginx
+    group: nginx
+    mode: '0755'
+  become: true
+
+- name: Allow nginx to connect out (SELinux)
+  seboolean:
+    name: httpd_can_network_connect
+    state: true
+    persistent: true
+  become: true
+
+- name: Allow nginx read /etc/zabbix/web via SELinux fcontext
+  sefcontext:
+    target: '/etc/zabbix/web(/.*)?'
+    setype: httpd_sys_content_t
+    state: present
+  become: true
+
+- name: Restorecon /etc/zabbix/web
+  command: restorecon -Rv /etc/zabbix/web
+  args:
+    warn: false
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Ensure /etc/zabbix perms and ACLs
+  file:
+    path: /etc/zabbix
+    state: directory
+    owner: root
+    group: zabbix
+    mode: '0750'
+  become: true
+
+- name: Grant nginx traverse on /etc/zabbix
+  acl:
+    path: /etc/zabbix
+    entity: nginx
+    etype: group
+    permissions: x
+    state: present
+  become: true
+
+- name: Grant nginx rx on /etc/zabbix/web
+  acl:
+    path: /etc/zabbix/web
+    entity: nginx
+    etype: group
+    permissions: rx
+    state: present
+    recursive: yes
+  become: true
+
+- name: Ensure frontend DB config (optional, if variables provided)
+  template:
+    src: zabbix.conf.php.j2
+    dest: /etc/zabbix/web/zabbix.conf.php
+    owner: nginx
+    group: nginx
+    mode: '0640'
+  when: zbx_db_host is defined
+  become: true
+
+- name: Configure zabbix-agent2
+  blockinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    marker: "# {mark} ANSIBLE zbx_frontend"
+    block: |
+      Server={{ zbx_agent_server }}
+      ServerActive={{ zbx_agent_server_active }}
+      Hostname={{ zbx_agent_hostname }}
+  notify: restart zabbix-agent2
+  become: true
+
+- name: Open firewall ports
+  ansible.posix.firewalld:
+    service: "{{ item.service | default(omit) }}"
+    port: "{{ item.port | default(omit) }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop:
+    - { service: "http" }    # will only be used for redirect
+    - { service: "https" }
+    - { port: "10050/tcp" }  # agent2
+    - { port: "10051/tcp" }  # server (if this node is server)
+  ignore_errors: true
+  become: true
+
+- name: Enable & start services
+  service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - php-fpm
+    - nginx
+    - zabbix-agent2
+  become: true
+
+- name: intall Agent2
+  include_role:
+    name: zabbix-agent2
+    tasks_from: install
+  vars:
+    zabbix_version: "{{ zabbix_version }}"
+    os_version_rocky: "{{ os_version_rocky }}"
+    AddRepo: false
+    # zbx_hostname: "{{ zbx_hostname }}"
+    HostMetadata: "dc-agent-wrt linux proxy"

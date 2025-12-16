@@ -1,0 +1,72 @@
+---
+- name: Authenticate to Zabbix API
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.login"
+      params:
+        username: "{{ zabbix_admin_user }}"
+        password: "{{ zabbix_admin_password }}"
+      id: 1
+    headers:
+      Content-Type: "application/json-rpc"
+    status_code: 200
+    validate_certs: false
+  register: zabbix_login
+  no_log: false # Prevent sensitive data from appearing in logs
+
+- debug: msg="{{ zabbix_login.json.result }}"
+
+- name: Store Zabbix API authentication token
+  ansible.builtin.set_fact:
+    zabbix_auth_token: "{{ zabbix_login.json.result }}"
+
+- name: Create new Zabbix user
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.create"
+      params:
+        username: "{{ new_zabbix_user }}"
+        name: "{{ new_zabbix_user_fullname }}"
+        passwd: "{{ new_zabbix_password }}"
+        roleid: "{{ new_zabbix_userrole_id }}"
+        usrgrps:
+          - usrgrpid: "{{ new_zabbix_usergroup_id }}"
+        medias: []
+      # auth: "{{ zabbix_auth_token }}" # Use the obtained authentication token
+      id: 2
+    headers:
+      Content-Type: "application/json-rpc"
+      Authorization: "Bearer {{ zabbix_auth_token }}"
+    status_code: 200
+    validate_certs: false
+  register: zabbix_user_create
+  no_log: true # Prevent sensitive data from appearing in logs
+
+# - name: Display new user creation result
+#   ansible.builtin.debug:
+#     msg: "Zabbix user '{{ new_zabbix_user }}' created with ID: {{ zabbix_user_create.json.result.userids[0] }}"
+
+- name: Logout to Zabbix API
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.logout"
+      params: []
+      id: 1
+    headers:
+      Content-Type: "application/json-rpc"
+      Authorization: "Bearer {{ zabbix_auth_token }}"
+    status_code: 200
+    validate_certs: false
+  no_log: true # Prevent sensitive data from appearing in logs

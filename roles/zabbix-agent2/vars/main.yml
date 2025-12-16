@@ -1,0 +1,7 @@
+zabbix_agent2_version: 7.0.18
+zabbix_agent2_installer: "zabbix_agent2-{{ zabbix_agent2_version}}-windows-amd64-openssl.msi"
+zabbix_agent2_installer_path: "C:\\Windows\\Temp\\{{ zabbix_agent2_installer}}"
+zabbix_agent2_path: "C:\\Program Files\\Zabbix Agent 2"
+zabbix_agent2_url: "https://cdn.zabbix.com/zabbix/binaries/stable/{{ zabbix_agent2_version}}/{{ zabbix_agent2_installer}}"
+zabbix_server: 10.137.106.120
+zabbix_server_active: 10.137.106.120

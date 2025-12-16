@@ -1,0 +1,15 @@
+plugin: community.vmware.vmware_vm_inventory
+strict: False
+validate_certs: False
+with_tags: True
+
+compose:
+  ansible_host: "guest.ipAddress"
+
+groups:
+  windows: "'win' in  guest.guestId "
+  linux: "'rhel' in  guest.guestId or 'linux' in  guest.guestId or 'other' in  guest.guestId or 'centos' in  guest.guestId"
+  
+
+hostnames:
+  - config.name

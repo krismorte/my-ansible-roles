@@ -1,0 +1,22 @@
+- name: Running zabbix tasks
+  hosts: all # Run this from your Ansible control node
+  # connection: "{{conn}}"
+  gather_facts: "{{facts}}"
+  become: yes
+  vars_files: 
+    - ../values.yml 
+  roles:
+    - { role: zabbix, component: zabbix_create_user,   tags: ["create"] }
+    - { role: zabbix, component: zabbix_update_user, tags: ["update"] }
+    - { role: zabbix, component: zabbix_delete_user,     tags: ["delete"] }
+    - { role: zabbix, component: zabbix_create_hostgroup,     tags: ["add_hg"] }
+    - { role: zabbix, component: zabbix_create_proxygroup,     tags: ["add_pg"] }
+    - { role: zabbix-server, component: install,     tags: ["server"] }
+    - { role: zabbix-db, component: install,     tags: ["db"] }
+    - { role: zabbix-web, component: install,     tags: ["web"] }
+    - { role: zabbix-agent2, component: install,   tags: ["agent"] }
+    - { role: zabbix-agent2,  component: install-pg-plugin ,  tags: ["agent-pg"] }
+    - { role: zabbix-agent2,  component: install-ms-plugin ,  tags: ["agent-ms"] }
+    - { role: zabbix-proxy, component: install,   tags: ["proxy"] }
+  # tasks:
+  #   - {  import_tasks: ../roles/zabbix-agent2/tasks/install-pgsql-plugin.yml ,  tags: ["agent-pg"] }

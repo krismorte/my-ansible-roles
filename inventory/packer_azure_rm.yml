@@ -1,0 +1,31 @@
+plugin: azure_rm
+
+include_vm_resource_groups:
+  - "rg-pritunl-paas" # This will discover VMs in the resource group we create
+auth_source: cli # Will try module parameters -> env -> credential_file -> cli
+keyed_groups:
+# Generate rg_(resource_group)
+- prefix: rg
+  key: resource_group
+# Generate os_type_(os_type)
+- prefix: os
+  key: os_disk.operating_system_type
+# Generate vm_size_(vm_size)
+- prefix: vm_size
+  key: virtual_machine_size
+- prefix: tag-
+  key: tags.system | default('none')
+
+host_filters:
+ - power_state == "VM running"
+
+
+include_host_filters:
+  - tags['Project'] is defined and tags['Project'] == 'ansible'
+  - tags['project'] is defined and tags['project'] == 'packer'
+
+# compose:
+#   ansible_host: public_ip_address
+
+hostvar_expressions: #private_ipv4_addresses | first
+  ansible_host: public_ip_address[0].ipv4_address

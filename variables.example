@@ -1,0 +1,13 @@
+AZ_SUBSCRIPTION_ID=
+AZ_CLIENT_ID=
+AZ_SECRET=
+AZ_TENANT=
+
+ansible_ssh_user=
+ansible_ssh_password=
+
+
+
+vSPHERE_HOST=
+vSPHERE_USER=
+vSPHERE_PASSWORD=

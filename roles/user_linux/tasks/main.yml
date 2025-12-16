@@ -1,0 +1,4 @@
+---
+- name: "Running {{component}}"
+  include_tasks: "{{component}}.yml"
+  when: component is defined

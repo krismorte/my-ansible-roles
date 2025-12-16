@@ -1,0 +1,3 @@
+ansible_user: "ansible@ad.local"
+ansible_shell_type: powershell
+shell_type: powershell

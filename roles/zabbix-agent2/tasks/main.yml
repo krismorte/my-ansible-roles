@@ -1,0 +1,11 @@
+---
+- name: Setting zbx_hostname variable
+  ansible.builtin.set_fact:
+    zbx_hostname: "{{ ('worten.local' in ansible_hostname) | ternary(ansible_hostname , ansible_hostname+'.worten.local' )| lower }}"
+
+- debug: msg="{{ zbx_hostname}}"
+
+- name: "Running Component"
+  include_tasks: "{{component}}.yml"
+  when: component is defined
+  ignore_errors: true

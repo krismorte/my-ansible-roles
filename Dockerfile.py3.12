@@ -1,0 +1,31 @@
+From python:3.12.11-alpine3.22
+
+RUN apk add --no-cache pkgconfig bash git cmake make gcc g++ openssl-dev openldap libcurl python3-dev gpgme-dev libc-dev openssh sshpass
+
+RUN pip install ansible-core==2.19
+
+RUN ansible-galaxy collection install ansible.posix
+
+# Azure Collection for Dyanmic Inventory
+RUN ansible-galaxy collection install azure.azcollection
+# remove library with bug for ARM os https://github.com/Azure/azure-cli/issues/31236
+RUN sed '/azure-iot-hub/d' ~/.ansible/collections/ansible_collections/azure/azcollection/requirements.txt > azure-requirements.txt 
+RUN pip install -r azure-requirements.txt
+
+
+# VMWare Collection for Dyanmic Inventory
+RUN ansible-galaxy collection install community.vmware
+RUN pip install --upgrade git+https://github.com/vmware/vsphere-automation-sdk-python.git
+
+# PostgreSQL
+RUN ansible-galaxy collection install community.postgresql
+RUN pip install -r ~/.ansible/collections/ansible_collections/community/postgresql/requirements.txt 
+# MySQL
+RUN ansible-galaxy collection install community.mysql
+RUN pip install PyMySQL==1.1.2
+# SELinux and others
+RUN ansible-galaxy collection install community.general
+# Windows Collection
+RUN ansible-galaxy collection install ansible.windows
+RUN ansible-galaxy collection install microsoft.ad
+RUN ansible-galaxy collection install community.windows

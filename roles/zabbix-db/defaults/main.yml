@@ -1,0 +1,19 @@
+ubuntu_packages:
+  - postgresql
+  - postgresql-contrib
+  - zabbix-sql-scripts 
+
+rocky_packages:
+  - postgresql
+  - postgresql-contrib
+  - zabbix-sql-scripts 
+  - python3-psycopg2
+  - postgresql-server
+
+os_version_rocky: 9
+os_version_ubuntu: 24.04
+distribution: ubuntu
+zabbix_db_user: zabbix
+zabbix_db_password: zabbix
+zabbix_db_name: zabbix
+pgsql_password: "" #secret value

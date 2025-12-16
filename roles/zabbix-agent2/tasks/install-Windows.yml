@@ -1,0 +1,21 @@
+- name: Download Zabbix Agent2 Windows
+  ansible.windows.win_get_url:
+    url: "{{ zabbix_agent_url }}"
+    dest: "{{ zabbix_agent2_installer_path }}"
+  when: ansible_os_family == 'Windows'
+
+- name: Instalar Zabbix Agent2 Windows
+  ansible.windows.win_packages:
+    path: "{{ zabbix_agent2_installer_path }}"
+    state: present
+    arguments: "/quiet /norestart /log zabbix_install.log SERVER={{ zabbix_server }} SERVERACTIVE={{ zabbix_server }} HOSTNAME={{hostname}}"
+  when: ansible_os_family == 'Windows'
+
+
+- name: Aplicar zabbix_agent2.conf Windows
+  ansible.windows.win_template:
+    src: zabbix_agent2_win.conf.j2
+    dest: "{{ zabbix_agent2_path }}\\zabbix_agent2.conf"
+  when: ansible_os_family == 'Windows'
+  notify: Start Zabbix Agent2 Windows
+

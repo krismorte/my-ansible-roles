@@ -1,0 +1,126 @@
+- name: Adicionar repositório e instalar Zabbix conforme o SO
+  block:
+    - name: Adicionar repositório Zabbix em ubuntu
+      apt:
+        deb: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_{{ zabbix_version }}+{{ distribution }}{{ os_version_ubuntu }}_all.deb"
+        state: present
+        update_cache: yes
+      when: ansible_distribution == 'Ubuntu'
+
+    - name: Instalar pacotes do Zabbix em ubuntu
+      apt:
+        name: "{{ ubuntu_packages }}"
+        state: present
+        update_cache: yes
+      when: ansible_distribution == 'Ubuntu'
+
+    - name: Instalar Zabbix repo rpm (Rocky 9)
+      ansible.builtin.dnf:
+        name: "https://repo.zabbix.com/zabbix/7.0/rocky/9/x86_64/zabbix-release-latest-7.0.el9.noarch.rpm"
+        state: present
+        disable_gpg_check: yes
+      when: ansible_distribution == 'Rocky'
+
+    - name: Executar 'dnf clean all'
+      ansible.builtin.command: dnf clean all
+      when: ansible_distribution == 'Rocky'
+
+    - name: Instalar pacotes do Zabbix em RHEL/CentOS
+      ansible.builtin.dnf:
+        name: "{{ rocky_packages }}"
+        state: present
+      when: ansible_distribution == 'Rocky'
+
+    - name: Start postgres instalation
+      ansible.builtin.shell: /usr/bin/postgresql-setup --initdb
+      args:
+        executable: /bin/bash
+      ignore_errors: True
+      when: ansible_distribution == 'Rocky'
+
+    - name: Grant remote access 
+      community.postgresql.postgresql_pg_hba:
+        dest: /var/lib/pgsql/data/pg_hba.conf
+        contype: host
+        users: all
+        databases: all
+        method: md5
+        source: 0.0.0.0/0
+        keep_comments_at_rules: true
+        comment: "enable remote access"
+      when: ansible_distribution == 'Rocky'
+
+    - name: Permitir Conexão Remota Postgresql
+      ansible.builtin.lineinfile:
+        path: /var/lib/pgsql/data/postgresql.conf
+        line: listen_addresses = '*'
+      when: ansible_distribution == 'Rocky'
+
+
+    - name: Start PostgreSQL
+      ansible.builtin.shell: systemctl start postgresql
+      args:
+        executable: /bin/bash
+      when: ansible_distribution == 'Rocky'
+
+    - name: Criar usuário zabbix no PostgreSQL
+      become: true
+      shell: |
+        sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='{{ zabbix_db_user }}'" | grep -q 1 || \
+        sudo -u postgres psql -c "CREATE USER {{ zabbix_db_user }} WITH PASSWORD '{{ zabbix_db_password }}';"
+      args:
+        executable: /bin/bash
+
+    - name: Criar banco de dados zabbix
+      become: true
+      shell: |
+        sudo -u postgres psql -lqt | cut -d \| -f 1 | grep -qw {{ zabbix_db_name }} || \
+        sudo -u postgres createdb -O {{ zabbix_db_user }} {{ zabbix_db_name }}
+      args:
+        executable: /bin/bash
+
+    - name: Atualiza password PostgreSQL
+      become: true
+      shell: |
+        sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '{{ pgsql_password }}';"
+      args:
+        executable: /bin/bash
+      no_log: true
+
+    - name: Grant local access 
+      community.postgresql.postgresql_pg_hba:
+        dest: /var/lib/pgsql/data/pg_hba.conf
+        contype: local
+        users: all
+        databases: all
+        method: md5
+        source: ::/0
+        keep_comments_at_rules: true
+        comment: "enable local access"
+
+    - name: Restart PostgreSQL
+      ansible.builtin.shell: systemctl restart postgresql
+      args:
+        executable: /bin/bash
+      ignore_errors: True
+
+    - name: Importar schema SQL do Zabbix
+      shell: |
+        export PGPASSWORD={{ zabbix_db_password }}
+        zcat /usr/share/zabbix-sql-scripts/postgresql/server.sql.gz | psql -U {{ zabbix_db_user }} -d {{ zabbix_db_name }}
+        touch /var/lib/pgsql/.zabbix_schema_loaded
+      args:
+        creates: /var/lib/pgsql/.zabbix_schema_loaded
+        executable: /bin/bash
+      become: true
+
+    - name: Habilitar PostgreSQL Firewall
+      become: true
+      shell: |
+        firewall-cmd --permanent --add-port=5432/tcp
+        firewall-cmd --reload
+      args:
+        executable: /bin/bash
+
+
+

@@ -1,0 +1,16 @@
+---
+# Versions
+zabbix_version: 7.0
+AddRepo: true
+
+rocky_packages:
+  - zabbix-agent2
+  - zabbix-agent2-plugin-postgresql
+
+
+# Zabbix server e agent2
+zbx_agent_service: zabbix_agent2
+zbx_server: "10.137.106.123"
+zbx_hostname: "machine.local
+zbx_listen_port: 10050
+HostMetadata: "linux proxy"

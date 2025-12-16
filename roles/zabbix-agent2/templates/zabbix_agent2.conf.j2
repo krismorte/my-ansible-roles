@@ -1,0 +1,14 @@
+############ BASIC ############
+PidFile=/run/zabbix/{{ zbx_agent_service }}.pid
+LogType=file
+LogFile=/var/log/zabbix/{{ zbx_agent_service }}.log
+LogFileSize=0
+Server={{ zbx_server }}
+ServerActive={{ zbx_server }}
+
+
+Hostname={{ zbx_hostname }}
+ListenPort={{ zbx_listen_port }}
+HostMetadata={{ HostMetadata }}
+
+Include=/etc/zabbix/zabbix_agent2.d/*.conf

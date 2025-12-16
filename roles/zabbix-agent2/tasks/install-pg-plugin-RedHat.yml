@@ -1,0 +1,54 @@
+- name: Instalar dependências do plugin
+  yum:
+    name: "make"
+    state: present
+    update_cache: yes
+    nobest: true
+  become: true
+
+- name: Download zabbix agent PG Plugin
+  ansible.builtin.get_url:
+    url: https://cdn.zabbix.com/zabbix-agent2-plugins/sources/postgresql/zabbix-agent2-plugin-postgresql-7.0.1.tar.gz
+    dest: /tmp/zabbix-agent2-plugin-postgresql-7.0.1.tar.gz
+
+
+- name: Extract PG Plugin
+  become: true
+  shell: |
+    tar xvf /tmp/zabbix-agent2-plugin-postgresql-7.0.1.tar.gz -C /etc/zabbix/
+  args:
+    executable: /bin/bash
+  no_log: false
+
+- name: Install golang
+  become: true
+  shell: |
+    wget https://go.dev/dl/go1.20.5.linux-amd64.tar.gz
+    tar -C /usr/local/ -xzvf go1.20.5.linux-amd64.tar.gz
+    export PATH=$PATH:/usr/local/go/bin
+  args:
+    executable: /bin/bash
+  no_log: false
+
+- name: Build Plugin
+  become: true
+  shell: |
+    cd /etc/zabbix/zabbix-agent2-plugin-postgresql-7.0.1
+    export PATH=$PATH:/usr/local/go/bin
+    make
+  args:
+    executable: /bin/bash
+  no_log: false
+
+- name: Write PG Config 
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix-agent2-plugin-postgresql-7.0.1/postgresql.conf
+    line: Plugins.PostgreSQL.System.Path=/etc/zabbix/zabbix-agent2-plugin-postgresql-7.0.1/zabbix-agent2-plugin-postgresql
+  become: true
+
+- name: Update Agent Config
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf 
+    line: Include=/etc/zabbix/zabbix-agent2-plugin-postgresql-7.0.1/postgresql.conf
+  notify: restart zabbix-agent2
+  become: true

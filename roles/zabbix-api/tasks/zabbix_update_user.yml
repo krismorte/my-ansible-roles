@@ -1,0 +1,111 @@
+---
+- name: Authenticate to Zabbix API
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.login"
+      params:
+        username: "{{ zabbix_admin_user }}"
+        password: "{{ zabbix_admin_password }}"
+      id: 1
+    headers:
+      Content-Type: "application/json-rpc"
+    status_code: 200
+    validate_certs: false
+  register: zabbix_login
+  no_log: true # Prevent sensitive data from appearing in logs
+
+- name: Fail if authentication fails
+  ansible.builtin.fail:
+    msg: "Zabbix authentication failed: {{ zabbix_login.json.error.data if zabbix_login.json.error is defined else 'Unknown error' }}"
+  when: zabbix_login.json.error is defined
+
+- name: Store Zabbix API authentication token
+  ansible.builtin.set_fact:
+    zabbix_auth_token: "{{ zabbix_login.json.result }}"
+
+- name: Get Zabbix user by username
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.get"
+      params:
+        output: ["userid", "name"]
+        filter:
+          username: ["{{ new_zabbix_user }}"]
+      id: 2
+    return_content: yes
+    headers:
+      Content-Type: "application/json-rpc"
+      Authorization: "Bearer {{ zabbix_auth_token }}"
+    validate_certs: false
+  register: zabbix_get_user
+  no_log: true 
+
+- name: Fail if user does not exist
+  ansible.builtin.fail:
+    msg: "User '{{ new_zabbix_user }}' does not exist in Zabbix!"
+  when: zabbix_get_user.json.result | length == 0
+
+- name: Show user info
+  debug:
+    var: zabbix_get_user.json.result
+    
+- name: Set userid fact
+  set_fact:
+    zabbix_user_id: "{{ zabbix_get_user.json.result[0].userid }}"
+
+- name: update Zabbix user
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.update"
+      params:
+        userid: "{{ zabbix_user_id }}"
+        name: "{{ new_zabbix_user_fullname }}"
+        roleid: "{{ new_zabbix_userrole_id }}"
+        usrgrps: 
+          - usrgrpid: "{{ new_zabbix_usergroup_id }}"
+      id: 2
+    headers:
+      Content-Type: "application/json-rpc"
+      Authorization: "Bearer {{ zabbix_auth_token }}"
+    status_code: 200
+    validate_certs: false
+  register: zabbix_user_update
+  no_log: false 
+
+- name: User update fail
+  ansible.builtin.fail:
+    msg: "Failed to update user '{{ new_zabbix_user }}': {{ zabbix_user_update.json.error.data }}"
+  when: zabbix_user_update.json.error is defined
+
+- name: Show success message
+  ansible.builtin.debug:
+    msg: "User '{{ new_zabbix_user }}' updated successfully!"
+
+- name: Logout to Zabbix API
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "user.logout"
+      params: []
+      id: 1
+    headers:
+      Content-Type: "application/json-rpc"
+      Authorization: "Bearer {{ zabbix_auth_token }}"
+    status_code: 200
+    validate_certs: false
+  no_log: true 

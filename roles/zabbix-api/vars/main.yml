@@ -1,0 +1,8 @@
+zabbix_api_url: '{{zabbix_url}}'
+zabbix_admin_user: '{{zabbix_admin_username}}'
+zabbix_admin_password: '{{zabbix_user_admin_password}}'
+new_zabbix_user: "{{zabbix_user}}"
+new_zabbix_password: "{{zabbix_password}}"
+new_zabbix_user_fullname: "{{zabbix_user_fullname}}"
+new_zabbix_usergroup_id: "{{zabbix_usergroup_id}}"
+new_zabbix_userrole_id: "{{zabbix_userrole_id}}"

@@ -1,0 +1,9 @@
+- name: Running linux user tasks
+  hosts: "{{host}}"
+  gather_facts: no
+  vars_files: 
+    - ../values.users.yml 
+
+  roles:
+    - { role: user_linux, component: user_password,   tags: ["create_pass"] }
+    - { role: user_linux, component: user_ssh,   tags: ["create_ssh"] }
